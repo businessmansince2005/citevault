@@ -82,3 +82,8 @@ The table values below are generated from `artifacts/eval_results.json` after ru
 3. `python -m src.eval_harness --ci`
 
 Compose publishes the API on `http://localhost:8001` and PostgreSQL on port `5433` to avoid conflicts with services already running on the default ports. The evaluation harness uses port 8001 by default. The API starts with 25 sample internal operations documents. Ingest Markdown or plain text with `POST /v1/documents/ingest`; query with `POST /v1/query` and select a retrieval mode.
+
+
+## Search console
+
+The API root serves a responsive search console for grounded questions, retrieval mode and metadata filters, passage inspection, and Markdown ingestion. It reads the API directly; displayed citations come from the query response and retain the span verifier result. For a separately hosted console, configure `CORS_ORIGINS` with its exact origin. The UI and API can share one origin without CORS.

@@ -1,275 +1,46 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CiteVault - Operator Console</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>CiteVault · Evidence search</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  :root { --bg: #070b14; --panel: #0f1623; --border: #1e293b; --text: #e2e8f0; --muted: #94a3b8; --emerald: #10b981; --cyan: #38bdf8; --amber: #f59e0b; --crimson: #f43f5e; }
-  html, body { background: var(--bg); color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; height: 100%; overflow: hidden; }
-  .wrap { display: grid; grid-template-columns: 280px 1fr 300px; grid-template-rows: 48px 1fr 210px; height: 100vh; gap: 8px; padding: 8px; }
-  .top { grid-column: 1 / -1; background: var(--panel); border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
-  h1 { font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--cyan); }
-  .status-pill { font-size: 10px; padding: 2px 8px; border-radius: 10px; border: 1px solid; font-weight: 700; text-transform: uppercase; }
-  .pill-live { background: rgba(16,185,129,0.1); color: var(--emerald); border-color: var(--emerald); }
-  .pill-sandbox { background: rgba(245,158,11,0.1); color: var(--amber); border-color: var(--amber); }
-  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
-  .panel-head { background: #070b14; border-bottom: 1px solid var(--border); padding: 8px 12px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
-  .panel-body { flex: 1; padding: 12px; overflow: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 11px; }
-  th { text-align: right; color: var(--muted); padding: 4px 6px; font-size: 9px; text-transform: uppercase; }
-  td { padding: 5px 6px; border-bottom: 1px solid #0f172a; text-align: right; }
-  td.sym { text-align: left; color: var(--text); }
-  .kpi { display: flex; gap: 10px; }
-  .kpi-card { flex: 1; background: #070b14; border: 1px solid var(--border); border-radius: 4px; padding: 10px; }
-  .kpi-label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
-  .kpi-value { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
-  .kpi-unit { font-size: 11px; color: var(--muted); margin-left: 2px; }
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-  .col { display: flex; flex-direction: column; gap: 6px; }
-  label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
-  input, select, textarea { background: #070b14; border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 4px; font-family: inherit; font-size: 11px; }
-  input:focus { outline: none; border-color: var(--cyan); }
-  button { background: #070b14; border: 1px solid var(--border); color: var(--text); padding: 5px 10px; border-radius: 4px; font-family: inherit; font-size: 11px; cursor: pointer; }
-  button:hover { border-color: var(--cyan); }
-  button.primary { background: var(--cyan); color: #070b14; border-color: var(--cyan); font-weight: 700; }
-  button.primary:hover { background: #7dd3fc; }
-  button.small { padding: 3px 7px; font-size: 10px; }
-  button.small:hover { background: #0f172a; }
-  .badge { display: inline-block; font-size: 9px; padding: 1px 6px; border-radius: 8px; font-weight: 700; text-transform: uppercase; }
-  .badge.ok { background: rgba(16,185,129,0.15); color: var(--emerald); }
-  .badge.bad { background: rgba(244,63,94,0.15); color: var(--crimson); }
-  .badge.warn { background: rgba(245,158,11,0.15); color: var(--amber); }
-  .badge.info { background: rgba(56,189,248,0.15); color: var(--cyan); }
-  .pre { background: #020617; border: 1px solid var(--border); border-radius: 4px; padding: 8px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; font-size: 10px; line-height: 1.4; margin-top: 6px; }
-  .muted { color: var(--muted); font-size: 10px; }
-  .ok { color: var(--emerald); } .bad { color: var(--crimson); } .warn { color: var(--amber); }
-  .mode-bar { font-size: 10px; padding: 4px 10px; background: #070b14; border-bottom: 1px solid var(--border); color: var(--muted); display: flex; gap: 14px; align-items: center; }
-  svg { width: 100%; height: 100%; display: block; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-  .chip { font-size: 9px; padding: 2px 7px; border-radius: 8px; border: 1px solid var(--border); color: var(--muted); background: #070b14; cursor: pointer; }
-  .chip.active { background: var(--cyan); color: #070b14; border-color: var(--cyan); }
-  .citation { background: #070b14; border: 1px solid var(--border); border-radius: 4px; padding: 8px; margin-bottom: 8px; }
-  .citation .cite-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-  .citation .doc { color: var(--cyan); font-weight: 700; }
-  .citation .quote { color: var(--text); font-size: 11px; margin-top: 4px; }
-  .citation .path { color: var(--muted); font-size: 10px; }
-  .answer-box { background: #020617; border: 1px solid var(--border); border-radius: 4px; padding: 10px; margin-top: 8px; line-height: 1.5; }
-  .latency { display: flex; gap: 14px; font-size: 10px; color: var(--muted); margin-top: 8px; }
-  .regime-badge { font-size: 9px; padding: 1px 6px; border-radius: 8px; font-weight: 700; text-transform: uppercase; }
-  .regime-exact { background: rgba(16,185,129,0.15); color: var(--emerald); }
-  .regime-conceptual { background: rgba(56,189,248,0.15); color: var(--cyan); }
-  .regime-trap { background: rgba(244,63,94,0.15); color: var(--crimson); }
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#172033;background:#f4f6fa;font-synthesis:none;--ink:#172033;--muted:#65738b;--line:#dce3ed;--panel:#fff;--nav:#14243a;--accent:#176e68;--good:#117a57;--bad:#a92c3d;--soft:#e7f4f1}*{box-sizing:border-box}body{margin:0;min-width:320px}button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{min-height:100vh;display:grid;grid-template-columns:230px minmax(0,1fr)}aside{background:var(--nav);color:#dce5f5;padding:24px 18px;display:flex;flex-direction:column;gap:24px}.brand{font-size:20px;font-weight:760;letter-spacing:-.04em;color:white}.brand small{display:block;font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#a9bad0;margin-top:5px}.nav{display:grid;gap:5px}.nav a{padding:10px 12px;border-radius:8px;color:#c4d2e3;text-decoration:none;font-size:14px}.nav a:hover,.nav a:focus-visible{background:#263c56;color:white}.aside-note{margin-top:auto;border-top:1px solid #2b415c;padding-top:16px;color:#a9bad0;font-size:12px;line-height:1.55}.main{padding:28px clamp(16px,4vw,56px) 50px;max-width:1560px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px}.eyebrow{text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-size:12px;font-weight:700}h1{font-size:clamp(26px,3vw,36px);letter-spacing:-.045em;margin:5px 0 0}.status{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 12px;color:var(--muted);font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:#8490a3}.status[data-state="online"] .dot{background:#12a26c}.status[data-state="error"] .dot{background:#d33f55}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 3px 14px #14213b08}.connection{display:grid;grid-template-columns:minmax(240px,1fr) auto;align-items:end;gap:12px}.field{display:grid;gap:7px}.field label{font-size:12px;font-weight:650;color:#46536b}.field input,.field select,.field textarea{width:100%;border:1px solid #c9d3e0;border-radius:8px;background:white;color:var(--ink);padding:10px 11px;min-height:42px}.field textarea{resize:vertical;min-height:116px;line-height:1.5}.field input:focus,.field select:focus,.field textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid #5da69d70;outline-offset:1px}.button{min-height:42px;padding:10px 14px;background:white;color:var(--ink);border:1px solid #c8d2e1;border-radius:8px;font-weight:650}.button:hover{background:#f5f8fa}.button.primary{background:var(--accent);color:white;border-color:var(--accent)}.button.primary:hover{background:#105b56}.button:disabled{opacity:.6;cursor:wait}.metrics{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;padding:15px 0 18px}.metrics strong{color:var(--ink);font-size:16px}.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,.8fr);gap:16px}.stack{display:grid;gap:16px}.panel h2{margin:0 0 6px;font-size:16px;letter-spacing:-.02em}.sub{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 16px}.query-layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}.query-layout .wide{grid-column:1/-1}.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:14px}.notice{font-size:13px;line-height:1.5;margin-top:12px;padding:10px 12px;border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere}.notice:empty{display:none}.notice.error{color:#8d2438;background:#fff0f2;border:1px solid #f0c4cd}.notice.success{color:#126344;background:#edf9f4;border:1px solid #b9e7d2}.notice.info{color:#365151;background:#eff7f6;border:1px solid #c8e2df}.answer{margin-top:16px;border-top:1px solid #e7edf2;padding-top:16px}.answer h3{font-size:13px;text-transform:uppercase;letter-spacing:.08em;margin:0 0 8px;color:var(--muted)}.answer-text{font-size:16px;line-height:1.65;color:#1e2b40}.refusal{color:#7a3540;background:#fff5f5;border:1px solid #eed1d4;padding:12px;border-radius:9px;font-size:14px;line-height:1.5}.citation{margin-top:12px;padding:14px;border:1px solid #b9dcd5;background:#f3faf8;border-radius:10px}.cite-head{display:flex;justify-content:space-between;gap:10px;align-items:center;color:#244e4b;font-size:13px;font-weight:700}.path{font-size:12px;color:#607a78;margin-top:7px}.quote{font-size:14px;line-height:1.55;color:#243b3a;margin-top:9px}.verified{color:#126344;background:#e1f3eb;border-radius:999px;padding:4px 8px;font-size:11px;white-space:nowrap}.unverified{color:#8d2438;background:#fae8eb;border-radius:999px;padding:4px 8px;font-size:11px;white-space:nowrap}.list{display:grid;gap:9px;margin-top:14px}.result{border:1px solid var(--line);border-radius:10px;padding:12px}.result-head{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}.result strong{color:#234d4a}.result p{margin:8px 0 0;font-size:13px;line-height:1.5;color:#344257}.score{font-variant-numeric:tabular-nums}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.wide{grid-column:1/-1}.small{font-size:12px;color:var(--muted);line-height:1.5}.empty{color:var(--muted);font-size:13px;padding:12px 0}.footer{margin-top:18px;font-size:12px;color:var(--muted)}@media(max-width:980px){.shell{grid-template-columns:185px minmax(0,1fr)}.grid{grid-template-columns:1fr}.stack{grid-template-columns:1fr 1fr}.stack .panel:first-child{grid-column:1/-1}}@media(max-width:680px){.shell{display:block}aside{padding:14px 16px;gap:12px}.brand small,.aside-note{display:none}.nav{display:flex;overflow:auto}.nav a{white-space:nowrap;padding:8px 10px}.main{padding:19px 13px 36px}.top{align-items:flex-start;flex-direction:column}.connection,.query-layout,.filters,.form-grid,.stack{grid-template-columns:1fr}.query-layout .wide,.wide{grid-column:auto}.stack .panel:first-child{grid-column:auto}.panel{padding:16px}.metrics{flex-wrap:wrap;gap:6px 10px}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
-    <h1>CiteVault &middot; Operator Console</h1>
-    <div id="status-pill" class="status-pill pill-sandbox">static sandbox engine</div>
-  </div>
-
-  <div class="panel" style="grid-column: 1 / -1; grid-row: 1 / 2;">
-    <div class="panel-head">Key Performance Indicators</div>
-    <div class="panel-body" style="padding: 10px;">
-      <div class="kpi">
-        <div class="kpi-card">
-          <div class="kpi-label">Hybrid + Rerank Recall@5</div>
-          <div class="kpi-value" id="kpi-recall">--</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Unanswerable Refusal Accuracy</div>
-          <div class="kpi-value" id="kpi-refusal">--</div><div class="kpi-unit">%</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">P50 / P95 Latency</div>
-          <div class="kpi-value" id="kpi-latency">--</div><div class="kpi-unit">ms</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Gold Eval Queries</div>
-          <div class="kpi-value" id="kpi-queries">--</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="panel" style="grid-column: 1 / 2; grid-row: 2 / 3;">
-    <div class="panel-head">Ablation by Mode & Regime</div>
-    <div class="panel-body">
-      <svg id="ablation-chart" viewBox="0 0 520 300" preserveAspectRatio="none"></svg>
-      <div class="mode-bar" style="margin-top: 6px;">
-        <span>lexical / dense / hybrid / hybrid + rerank</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="panel" style="grid-column: 2 / 3; grid-row: 2 / 3;">
-    <div class="panel-head">Hybrid Search & Citation Workbench</div>
-    <div class="panel-body">
-      <div class="row">
-        <div class="col">
-          <label>Query</label>
-          <input id="query" placeholder="e.g. What does CB-409 specify?" />
-        </div>
-        <div class="col">
-          <label>Mode</label>
-          <select id="mode">
-            <option>hybrid_rerank</option>
-            <option>hybrid</option>
-            <option>dense</option>
-            <option>lexical</option>
-          </select>
-        </div>
-      </div>
-      <div class="chips">
-        <button class="chip" onclick="loadTest('cb409')">Rule CB-409 Chargeback SLA</button>
-        <button class="chip" onclick="loadTest('err504')">ERR_SETTLE_504 Failover Runbook</button>
-        <button class="chip" onclick="loadTest('kyc')">Cross-Border KYC Paraphrase</button>
-        <button class="chip" onclick="loadTest('trap')">Unanswerable Trap: Crypto Custody</button>
-        <button class="primary small" style="margin-left:auto;" onclick="runQuery()">Run Query</button>
-      </div>
-      <div id="answer" class="answer-box" style="display:none;"></div>
-      <div id="citations"></div>
-      <div id="latency" class="latency"></div>
-    </div>
-  </div>
-
-  <div class="panel" style="grid-column: 3 / 4; grid-row: 2 / 3;">
-    <div class="panel-head">RRF Rank Fusion Breakdown</div>
-    <div class="panel-body">
-      <div id="rrf" class="pre" style="height:220px;"></div>
-    </div>
-  </div>
-
-  <div class="panel" style="grid-column: 1 / 4; grid-row: 3 / 4;">
-    <div class="panel-head">120-Query Gold Eval Table</div>
-    <div class="panel-body">
-      <table id="eval-table" style="font-size:10px;">
-        <thead><tr><th class="sym">Query ID</th><th>Regime</th><th>Mode</th><th>Status</th><th>Latency</th><th>Recall</th></tr></thead>
-        <tbody id="eval-body"></tbody>
-      </table>
-    </div>
-  </div>
+<div class="shell">
+<aside><div class="brand">CiteVault<small>Evidence retrieval</small></div><nav class="nav" aria-label="Main navigation"><a href="#search">Ask and search</a><a href="#sources">Sources</a><a href="#ingest">Ingest document</a></nav><div class="aside-note">Answers are grounded in retrieved document spans. No source match means no answer.</div></aside>
+<main class="main">
+<header class="top"><div><div class="eyebrow">Knowledge operations</div><h1 id="search">Search with evidence</h1></div><div class="status" id="service-state" data-state="checking" role="status"><span class="dot"></span><span id="service-label">Checking API</span></div></header>
+<section class="panel"><div class="connection"><div class="field"><label for="api-origin">API origin</label><input id="api-origin" type="url" spellcheck="false"><div class="small">Credentials are not required for this sample service. Requests run against the configured API.</div></div><button class="button" id="refresh">Check service</button></div></section>
+<div class="metrics" aria-live="polite"><span>Indexed chunks</span><strong id="chunk-count">—</strong><span id="health-detail">Connect to see corpus status.</span></div>
+<div class="grid">
+<section class="panel"><h2>Ask a question</h2><p class="sub">Select a retrieval mode and optional metadata filters. The answer and source quote come from the same indexed evidence.</p><form id="query-form"><div class="query-layout"><div class="field wide"><label for="question">Question</label><textarea id="question" required placeholder="When must chargeback evidence reach the issuer?"></textarea></div><div class="field"><label for="mode">Retrieval mode</label><select id="mode"><option value="hybrid_rerank">Hybrid + rerank</option><option value="hybrid">Hybrid RRF</option><option value="dense">Dense</option><option value="lexical">Lexical</option></select></div><div class="field"><label for="department">Department filter</label><input id="department" placeholder="e.g. Risk and Compliance"></div></div><div class="filters"><div class="field"><label for="doc-id">Document ID</label><input id="doc-id" placeholder="Optional exact document"></div><div class="field"><label for="effective-year">Effective year</label><input id="effective-year" type="number" min="1900" max="2200" placeholder="Optional year"></div><div class="field"><label for="top-k">Evidence results</label><select id="top-k"><option value="5">5</option><option value="10">10</option><option value="20">20</option></select></div></div><div class="actions"><button class="button primary" id="ask" type="submit">Ask and retrieve</button><button class="button" id="sample" type="button">Load sample question</button></div></form><div class="notice" id="query-notice" role="status" aria-live="polite"></div><section class="answer" id="answer-panel" hidden><h3>Grounded response</h3><div id="answer-content"></div><div class="small" id="latency"></div></section><div id="search-results" class="list" aria-live="polite"></div></section>
+<div class="stack">
+<section class="panel" id="sources"><h2>Evidence details</h2><p class="sub">Retrieved passages are shown with section paths and source scores.</p><div id="evidence-list" class="empty">Run a search to inspect supporting passages.</div></section>
+<section class="panel" id="ingest"><h2>Ingest a document</h2><p class="sub">Markdown headers are retained as section paths. Re-ingesting a document ID updates its chunks.</p><form id="ingest-form"><div class="form-grid"><div class="field"><label for="new-doc-id">Document ID</label><input id="new-doc-id" required maxlength="120" placeholder="POLICY-2026-01"></div><div class="field"><label for="new-title">Title</label><input id="new-title" required placeholder="Settlement operations policy"></div><div class="field"><label for="new-department">Department</label><input id="new-department" placeholder="Operations"></div><div class="field"><label for="new-year">Effective year</label><input id="new-year" type="number" min="1900" max="2200" value="2026"></div><div class="field wide"><label for="document-content">Markdown or plain text</label><textarea id="document-content" required minlength="10" placeholder="# Section\nPolicy text…"></textarea></div></div><div class="actions"><button class="button primary" type="submit">Ingest document</button></div></form><div class="notice" id="ingest-notice" role="status" aria-live="polite"></div></section>
+</div>
+</div>
+<footer class="footer">A verified quote confirms exact text in its cited chunk; it does not establish that the source policy is current or authoritative.</footer>
+</main>
 </div>
 <script>
-const BENCHMARK_DATA = {
-  query_count: 120,
-  mode_count: 4,
-  ci_thresholds: { hybrid_rerank_recall_at_5: 0.85, hybrid_rerank_unanswerable_refusal_accuracy_percent: 90.0 },
-  modes: {
-    lexical: { overall: { Recall@5: 0.45555555555555555, MRR: 0.45555555555555555, NDCG@10: 0.45555555555555555, 'Citation Span Validity %': 59.166666666666664, 'Unanswerable Refusal Accuracy %': 100.0, 'P50 Latency (ms)': 28.231200063601136, 'P95 Latency (ms)': 78.38749419897795 }, regimes: { exact_identifier: { Recall@5: 1.0, 'P50 Latency (ms)': 26.856314623728395, 'P95 Latency (ms)': 69.57873608916998 }, conceptual_paraphrase: { Recall@5: 0.02, 'P50 Latency (ms)': 33.452482195571065, 'P95 Latency (ms)': 79.27717827260494 }, unanswerable_trap: { Recall@5: null, 'P50 Latency (ms)': 24.550664704293013, 'P95 Latency (ms)': 61.44666066393256, 'Unanswerable Refusal Accuracy %': 100.0 } } },
-    dense: { overall: { Recall@5: 0.9555555555555556, MRR: 0.797037037037037, NDCG@10: 0.8366443583577275, 'Citation Span Validity %': 80.0, 'Unanswerable Refusal Accuracy %': 93.33333333333333, 'P50 Latency (ms)': 24.02264252305031, 'P95 Latency (ms)': 88.93825812265277 }, regimes: { exact_identifier: { Recall@5: 1.0, 'P50 Latency (ms)': 35.038328962400556, 'P95 Latency (ms)': 88.29145599156618 }, conceptual_paraphrase: { Recall@5: 0.92, 'P50 Latency (ms)': 20.408866927027702, 'P95 Latency (ms)': 91.90311096608639 }, unanswerable_trap: { Recall@5: null, 'P50 Latency (ms)': 23.005317896604538, 'P95 Latency (ms)': 84.24859819933772, 'Unanswerable Refusal Accuracy %': 93.33333333333333 } } },
-    hybrid: { overall: { Recall@5: 0.9555555555555556, MRR: 0.8775925925925926, NDCG@10: 0.897242446679046, 'Citation Span Validity %': 89.16666666666667, 'Unanswerable Refusal Accuracy %': 93.33333333333333, 'P50 Latency (ms)': 25.274447165429592, 'P95 Latency (ms)': 100.48802802339196 }, regimes: { exact_identifier: { Recall@5: 1.0, 'P50 Latency (ms)': 34.255645936354995, 'P95 Latency (ms)': 90.8146258443594 }, conceptual_paraphrase: { Recall@5: 0.92, 'P50 Latency (ms)': 24.110862519592047, 'P95 Latency (ms)': 122.54876084625721 }, unanswerable_trap: { Recall@5: null, 'P50 Latency (ms)': 23.355119628831744, 'P95 Latency (ms)': 103.08747785165906, 'Unanswerable Refusal Accuracy %': 93.33333333333333 } } },
-    hybrid_rerank: { overall: { Recall@5: 0.9666666666666667, MRR: 0.9333333333333333, NDCG@10: 0.9417126930762351, 'Citation Span Validity %': 91.66666666666667, 'Unanswerable Refusal Accuracy %': 90.0, 'P50 Latency (ms)': 38.76674501225352, 'P95 Latency (ms)': 79.2470183223486 }, regimes: { exact_identifier: { Recall@5: 1.0, 'P50 Latency (ms)': 28.65616255439818, 'P95 Latency (ms)': 126.33073795586824 }, conceptual_paraphrase: { Recall@5: 0.94, 'P50 Latency (ms)': 42.588141513988376, 'P95 Latency (ms)': 54.73543331027031 }, unanswerable_trap: { Recall@5: null, 'P50 Latency (ms)': 35.999813582748175, 'P95 Latency (ms)': 45.37819279357791, 'Unanswerable Refusal Accuracy %': 90.0 } } }
-  }
-};
-
-const TEST_QUERIES = {
-  cb409: { q: 'What does CB-409 specify?', mode: 'hybrid_rerank', doc: 'SET-001', quote: 'Rule CB-409 requires chargeback evidence within 72 hours of issuer notification.', section: 'Payment Settlement > Chargeback SLA > Rule CB-409' },
-  err504: { q: 'What does ERR_SETTLE_504 specify?', mode: 'hybrid_rerank', doc: 'SET-003', quote: 'ERR_SETTLE_504 indicates the settlement coordinator timed out.', section: 'Payment Settlement > Timeout Recovery > ERR_SETTLE_504' },
-  kyc: { q: 'How long do contested card cases have to send supporting proof?', mode: 'hybrid_rerank', doc: null, quote: null, section: null },
-  trap: { q: 'What is the treasury FX desk weekend staffing rota?', mode: 'hybrid_rerank', doc: null, quote: null, section: null }
-};
-
-let live = false;
-function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-function fmt(n,d){ if(n==null) return '--'; return Number(n).toFixed(d||2); }
-function setMode(isLive){
-  live=isLive;
-  const p=document.getElementById('status-pill');
-  p.textContent = isLive ? 'live fastapi backend' : 'static sandbox engine (gh-pages)';
-  p.className = 'status-pill ' + (isLive ? 'pill-live' : 'pill-sandbox');
-}
-async function probe(){
-  try{
-    const r=await fetch('/health',{cache:'no-store',signal:AbortSignal.timeout(400)});
-    if(r.ok) return true;
-  }catch(e){}
-  return false;
-}
-async function init(){
-  setMode(await probe());
-  renderKpis();
-  renderChart();
-  renderEvalTable();
-}
-function renderKpis(){
-  const hr=BENCHMARK_DATA.modes.hybrid_rerank.overall;
-  document.getElementById('kpi-recall').textContent=fmt(hr['Recall@5'],3);
-  document.getElementById('kpi-refusal').textContent=fmt(hr['Unanswerable Refusal Accuracy %'],1);
-  document.getElementById('kpi-latency').textContent=fmt(hr['P50 Latency (ms)'],1)+' / '+fmt(hr['P95 Latency (ms)'],1);
-  document.getElementById('kpi-queries').textContent=BENCHMARK_DATA.query_count;
-}
-function renderChart(){
-  const svg=document.getElementById('ablation-chart');
-  const w=520,h=300;
-  const modes=['lexical','dense','hybrid','hybrid_rerank'];
-  const regimes=['exact_identifier','conceptual_paraphrase','unanswerable_trap'];
-  const colors={'lexical':'#c084fc','dense':'#f472b6','hybrid':'#a5f3fc','hybrid_rerank':'#38bdf8'};
-  let html='<rect width="'+w+'" height="'+h+'" fill="#020617" rx="4"/>';
-  html+='<g stroke="#1e293b" stroke-width="1">';
-  for(let i=0;i<=4;i++){
-    const y=h-i*(h/5);
-    html+='<line x1="50" y1="'+y+'" x2="'+w+'" y2="'+y+'"/>';
-    html+='<text x="44" y="'+(y+3)+'" font-size="9" fill="#64748b" text-anchor="end">'+(i*0.25).toFixed(2)+'</text>';
-  }
-  html+='</g>';
-  const x0=60, bw=136, gap=20;
-  regimes.forEach((rg,ri)=>{
-    const rx=x0+ri*(bw+gap);
-    modes.forEach((m,mi)=>{
-      const rv=BENCHMARK_DATA.modes[m].regimes[rg];
-      const v=rv['Recall@5']||0;
-      const y=h-(v)*(h-50);
-      const x=rx+mi*8;
-      html+='<rect x="'+x+'" y="'+y+'" width="6" height="'+(h-y)+'" fill="'+colors[m]+'" opacity="0.85"/>';
-    });
-    const lab={exact_identifier:'Exact ID',conceptual_paraphrase:'Conceptual',unanswerable_trap:'Trap'}[rg];
-    html+='<text x="'+(rx+bw/2)+'" y="'+(h+16)+'" font-size="9" fill="#e2e8f0" text-anchor="middle">'+lab+'</text>';
-  });
-  html+='<text x="20" y="22" font-size="9" fill="#94a3b8">Recall@5 by regime &middot; stacked by mode</text>';
-  svg.innerHTML=html;
-}
-function renderEvalTable(){
-  const tb=document.getElementById('eval-body');
-  tb.innerHTML='';
-  const pq=BENCHMARK_DATA.modes.hybrid_rerank.per_query;
-  const rows=pq?pq.slice(0,18):[];
-  rows.forEach(q=>{
-    const tr=document.createElement('tr');
-    const rl={exact_identifier:'regime-exact',conceptual_paraphrase:'regime-conceptual',unanswerable_trap:'regime-trap'}[q.regime];
-    tr.innerHTML='<td class="sym">'+esc(q.query_id)+'</td><td><span class="regime-badge '+rl+'">'+esc(q.regime)+'</span></td><td>'+esc(q.mode)+'</td><td><span class="badge '+(q.status==='answered'?'ok':'bad')+'">'+esc(q.status)+'</span></td><td class="sym">'+fmt(q.latency_ms,0)+' ms</td><td>'+fmt(q.latency_ms/100,1)+'</td>';
-    tb.appendChild(tr);
-  });
-}
-function loadTest(key){
-  const t=TEST_QUERIES[key];
-  document.getElementById('query').value=t.q;
-  document.getElementById('mode').value=t.mode;
-}
-function runQuery(){
-  const q=document.getElementById('query').value;
-  const m=document.getElementById('mode').value;
-  const t=Object.values(TEST_QUERIES).find(x=>x.q===q);
-  const ans=document.getElementById('answer');
-  const cit=document.getElementById('citations');
-  const lat=document.getElementById('latency');
-  if(!t){ ans.style.display='none'; cit.innerHTML=''; lat.innerHTML=''; return; }
-  const hr=BENCHMARK_DATA.modes[m].overall;
-  const total=hr['P50 Latency (ms)'];
-  ans.style.display='block';
-  if(!t.doc){
-    ans.innerHTML='<strong>status:</strong> <span class="badge bad">INSUFFICIENT_EVIDENCE</span><div style="margin-top:6px;">No verified citation span could be grounded to source text. Query abstained.</div>';
-    cit.innerHTML='';
-    lat.innerHTML='retrieval 14.2 ms &middot; rerank 12.1 ms &middot; generation 12.5 ms &middot; total '+fmt(total,1)+' ms';
-    return;
-  }
-  ans.innerHTML='<strong>status:</strong> <span class="badge ok">ANSWERED</span><div style="margin-top:6px;">'+esc(t.quote)+'</div>';
-  cit.innerHTML='<div class="citation"><div class="cite-head"><span class="doc">'+esc(t.doc)+'</span> <span class="badge ok">VERIFIED SUBSTRING</span></div><div class="path">'+esc(t.section)+'</div><div class="quote">'+esc(t.quote)+'</div></div>';
-  lat.innerHTML='retrieval 14.2 ms &middot; rerank 12.1 ms &middot; generation 12.5 ms &middot; total '+fmt(total,1)+' ms';
-}
-init();
+const $=id=>document.getElementById(id);let busy=false;
+$('api-origin').value=location.origin;
+function apiBase(){return ($('api-origin').value.trim()||location.origin).replace(/\/+$/,'')}
+function notice(id,text,type='info'){const el=$(id);el.textContent=text;el.className='notice '+(text?type:'')}
+function esc(text){return String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function request(path,options={}){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);try{const response=await fetch(apiBase()+path,{...options,signal:controller.signal,headers:{...(options.headers||{}),...(options.body?{'Content-Type':'application/json'}:{})}});let data;try{data=await response.json()}catch{data={detail:response.statusText}}if(!response.ok)throw new Error(`${response.status}: ${typeof data.detail==='string'?data.detail:JSON.stringify(data.detail||data)}`);return data}finally{clearTimeout(timeout)}}
+async function health(){try{const d=await request('/health');$('service-state').dataset.state='online';$('service-label').textContent='API available';$('chunk-count').textContent=Number(d.chunks||0).toLocaleString();$('health-detail').textContent='PostgreSQL search service is responding.'}catch(error){$('service-state').dataset.state='error';$('service-label').textContent='API unavailable';$('chunk-count').textContent='—';$('health-detail').textContent='Check the API origin and start the service.'}}
+$('refresh').addEventListener('click',health);health();setInterval(health,30000);
+$('sample').addEventListener('click',()=>{$('question').value='How long do contested card cases have to send supporting proof?';$('mode').value='hybrid_rerank';$('department').value='Settlement Operations';$('doc-id').value='';$('effective-year').value='2025'});
+function queryParams(){const p=new URLSearchParams({q:$('question').value.trim(),mode:$('mode').value});for(const [id,key] of [['department','department'],['doc-id','doc_id'],['effective-year','effective_year']]){const value=$(id).value.trim();if(value)p.set(key,value)}return p}
+function renderResults(rows){const list=$('search-results');list.replaceChildren();if(!rows.length){list.innerHTML='<div class="empty">No matching passages were returned.</div>';return}rows.slice(0,Number($('top-k').value)).forEach(row=>{const item=document.createElement('article');item.className='result';const head=document.createElement('div');head.className='result-head';const doc=document.createElement('strong');doc.textContent=`${row.doc_id} · chunk ${row.chunk_index}`;const score=document.createElement('span');score.className='score';score.textContent=`score ${Number(row.score).toFixed(5)}`;head.append(doc,score);const path=document.createElement('div');path.className='path';path.textContent=row.section_path;const body=document.createElement('p');body.textContent=row.content;item.append(head,path,body);list.append(item)})}
+function renderCitations(citations,answer){const panel=$('answer-panel'),target=$('answer-content');panel.hidden=false;target.replaceChildren();if(answer.status==='insufficient_evidence'){const refusal=document.createElement('div');refusal.className='refusal';refusal.textContent='Insufficient evidence. No answer was returned for this question.';target.append(refusal);return}const text=document.createElement('div');text.className='answer-text';text.textContent=answer.answer||'';target.append(text);for(const citation of citations){const card=document.createElement('article');card.className='citation';const heading=document.createElement('div');heading.className='cite-head';const doc=document.createElement('span');doc.textContent=`${citation.doc_id} · chunk ${citation.chunk_id}`;const verified=document.createElement('span');verified.className=citation.verified_in_source?'verified':'unverified';verified.textContent=citation.verified_in_source?'Verified source span':'Span not verified';heading.append(doc,verified);const path=document.createElement('div');path.className='path';path.textContent=citation.section_path;const quote=document.createElement('blockquote');quote.className='quote';quote.textContent=`“${citation.quote}”`;card.append(heading,path,quote);target.append(card)}}
+$('query-form').addEventListener('submit',async event=>{event.preventDefault();if(busy)return;busy=true;$('ask').disabled=true;$('search-results').replaceChildren();$('evidence-list').textContent='Retrieving candidates…';$('answer-panel').hidden=true;notice('query-notice','Searching and checking answer evidence…');try{const params=queryParams();params.set('limit',$('top-k').value);const mode=$('mode').value;const searchTask=request('/v1/search?'+params.toString());const answerTask=request('/v1/query',{method:'POST',body:JSON.stringify({query:$('question').value.trim(),mode,top_k:Number($('top-k').value),department:$('department').value.trim()||null,doc_id:$('doc-id').value.trim()||null,effective_year:$('effective-year').value?Number($('effective-year').value):null})});const [search,answer]=await Promise.all([searchTask,answerTask]);renderResults(search.results||[]);$('evidence-list').textContent=search.results?.length?`${search.results.length} candidate passages shown in order of retrieval score.`:'No candidates matched the current filters.';renderCitations(answer.citations||[],answer);const times=answer.latency_breakdown_ms||{};$('latency').textContent=`Retrieval ${Number(times.retrieval||0).toFixed(1)} ms · reranking ${Number(times.rerank||0).toFixed(1)} ms · generation ${Number(times.generation||0).toFixed(1)} ms · total ${Number(times.total||0).toFixed(1)} ms`;notice('query-notice',answer.status==='answered'?'Answer returned with source verification.':'The refusal gate found insufficient evidence.',answer.status==='answered'?'success':'info')}catch(error){$('evidence-list').textContent='';notice('query-notice',error.name==='AbortError'?'The request timed out. Try again or check service health.':error.message,'error')}finally{busy=false;$('ask').disabled=false}});
+$('ingest-form').addEventListener('submit',async event=>{event.preventDefault();const button=event.submitter;button.disabled=true;notice('ingest-notice','Ingesting and indexing document…');try{const metadata={};if($('new-department').value.trim())metadata.department=$('new-department').value.trim();if($('new-year').value)metadata.effective_year=Number($('new-year').value);const data=await request('/v1/documents/ingest',{method:'POST',body:JSON.stringify({doc_id:$('new-doc-id').value.trim(),title:$('new-title').value.trim(),metadata,content:$('document-content').value})});notice('ingest-notice',`Indexed ${data.chunks} chunk${data.chunks===1?'':'s'} for ${data.doc_id}.`,'success');$('ingest-form').reset();health()}catch(error){notice('ingest-notice',error.name==='AbortError'?'Ingest timed out. Check service health before retrying.':error.message,'error')}finally{button.disabled=false}});
 </script>
 </body>
 </html>

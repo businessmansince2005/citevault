@@ -6,6 +6,7 @@ services:
       DATABASE_URL: postgres://cite:cite@postgres:5432/citevault
       EXTRACTIVE_FALLBACK: "true"
       MIN_CONFIDENCE_THRESHOLD: "0.12"
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
     depends_on:
       postgres:
         condition: service_healthy

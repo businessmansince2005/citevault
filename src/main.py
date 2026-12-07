@@ -1,8 +1,9 @@
 import os, json, asyncio
 from pathlib import Path
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query as QueryParam
 from fastapi.responses import FileResponse
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import asyncpg
 from .ingest import store_document
@@ -32,11 +33,12 @@ async def lifespan(app):
     yield
     await pool.close()
 app=FastAPI(title='citevault',lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=[item.strip() for item in os.getenv('CORS_ORIGINS','').split(',') if item.strip()], allow_credentials=False, allow_methods=['GET','POST'], allow_headers=['Content-Type'])
 
 
 @app.get("/")
 async def index() -> FileResponse:
-    return FileResponse(STATIC_DIR / "index.html")
+    return FileResponse(STATIC_DIR / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 class Document(BaseModel):
@@ -54,14 +56,14 @@ async def ingest(doc:Document):
     return {'doc_id':doc.doc_id,'chunks':len(rows)}
 
 @app.get('/v1/search')
-async def search(q:str,mode:str='hybrid',doc_id:str|None=None,department:str|None=None,effective_year:int|None=None):
+async def search(q:str,mode:str='hybrid',doc_id:str|None=None,department:str|None=None,effective_year:int|None=None,limit:int=QueryParam(default=5,ge=1,le=20)):
     if mode not in {'lexical','dense','hybrid','hybrid_rerank'}: raise HTTPException(400,'unknown retrieval mode')
     from .retriever import retrieve
     async with pool.acquire() as c: rows=await retrieve(c,q,mode,doc_id,department,effective_year)
     if mode=='hybrid_rerank':
         from .reranker import rerank
-        rows,_=rerank(q,rows,5)
-    else: rows=rows[:5]
+        rows,_=rerank(q,rows,limit)
+    else: rows=rows[:limit]
     return {'results':rows}
 
 class Query(BaseModel):
