@@ -4,6 +4,11 @@ import re, hashlib
 def embed(text, dimensions=384):
     vec=[0.0]*dimensions
     terms=re.findall(r'[a-z0-9]+(?:[-_][a-z0-9]+)*',text.lower())
+    try:
+        from .reranker import expanded
+        terms.extend(expanded(text))
+    except ImportError:
+        pass
     for term in terms:
         idx=int.from_bytes(hashlib.blake2b(term.encode(),digest_size=4).digest(),'big')%dimensions
         vec[idx]+=1.0

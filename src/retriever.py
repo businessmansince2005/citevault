@@ -1,7 +1,8 @@
 from .ingest import embed
+from .reranker import expanded
 
 RRF_SQL="""
-WITH filtered AS MATERIALIZED (
+WITH filtered AS (
  SELECT doc_id,chunk_index,section_path,content,metadata,embedding,search_tsv
  FROM document_chunks
  WHERE ($4::text IS NULL OR doc_id=$4)
@@ -37,6 +38,6 @@ def reciprocal_rank_fusion(dense_ids, lexical_ids, k=60):
     return sorted(scores.items(),key=lambda item:(-item[1],str(item[0])))
 
 async def retrieve(conn, query, mode='hybrid', doc_id=None, department=None, effective_year=None, limit=30):
-    vector='['+','.join(f'{x:.8f}' for x in embed(query))+']'
+    vector='['+','.join(f'{x:.8f}' for x in embed(' '.join(expanded(query))))+']'
     rows=await conn.fetch(RRF_SQL,vector,query,mode,doc_id,department,effective_year)
     return [dict(row) for row in rows[:limit]]
