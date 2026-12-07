@@ -1,10 +1,14 @@
 import os, json, asyncio
+from pathlib import Path
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 import asyncpg
 from .ingest import store_document
 
+ROOT = Path(__file__).resolve().parents[1]
+STATIC_DIR = ROOT / "static"
 pool=None
 @asynccontextmanager
 async def lifespan(app):
@@ -28,6 +32,13 @@ async def lifespan(app):
     yield
     await pool.close()
 app=FastAPI(title='citevault',lifespan=lifespan)
+
+
+@app.get("/")
+async def index() -> FileResponse:
+    return FileResponse(STATIC_DIR / "index.html")
+
+
 class Document(BaseModel):
     doc_id: str
     title: str='Untitled'

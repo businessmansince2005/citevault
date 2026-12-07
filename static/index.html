@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CiteVault - Search and Eval Console</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0f172a; color: #cbd5e1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; overflow: hidden; }
+  .wrap { display: grid; grid-template-columns: 260px 1fr 300px; grid-template-rows: 46px 1fr 220px; height: 100vh; gap: 8px; padding: 8px; }
+  .top { grid-column: 1 / -1; background: #1e293b; border-bottom: 1px solid #334155; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
+  h1 { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: #22d3ee; }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #0f172a; border: 1px solid #334155; }
+  .pill.live { color: #22c55e; border-color: #22c55e; }
+  .pill.off { color: #ef4444; border-color: #ef4444; }
+  .panel { background: #1e293b; border: 1px solid #334155; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+  .panel-head { background: #0f172a; border-bottom: 1px solid #334155; padding: 8px 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; display: flex; justify-content: space-between; align-items: center; }
+  .panel-body { flex: 1; padding: 12px; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: right; color: #64748b; padding: 4px 6px; font-size: 10px; text-transform: uppercase; }
+  td { padding: 5px 6px; border-bottom: 1px solid #0f172a; text-align: right; }
+  td.sym { text-align: left; width: 44%; color: #e2e8f0; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .col { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
+  input, select, textarea { background: #0f172a; border: 1px solid #334155; color: #e2e8f0; padding: 6px 8px; border-radius: 4px; font-family: inherit; font-size: 12px; }
+  input:focus { outline: none; border-color: #22d3ee; }
+  button { background: #0f172a; border: 1px solid #334155; color: #e2e8f0; padding: 6px 10px; border-radius: 4px; font-family: inherit; font-size: 12px; cursor: pointer; }
+  button:hover { border-color: #22d3ee; }
+  button.primary { background: #22d3ee; color: #0f172a; border-color: #22d3ee; font-weight: 700; }
+  button.primary:hover { background: #67e8f9; }
+  button.small { padding: 4px 8px; font-size: 11px; }
+  button.small:hover { background: #1e293b; }
+  .badge { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 8px; font-weight: 700; text-transform: uppercase; margin-left:6px; }
+  .badge.ok { background: #22c55e; color: #0f172a; }
+  .badge.bad { background: #ef4444; color: #ffffff; }
+  .badge.info { background: #3b82f6; color: #ffffff; }
+  .badge.warn { background: #f59e0b; color: #0f172a; }
+  .pre { background: #020617; border: 1px solid #1e293b; border-radius: 4px; padding: 10px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; font-size: 11px; line-height: 1.4; margin-top: 6px; }
+  .muted { color: #64748b; font-size: 11px; }
+  .ok { color: #22c55e; } .bad { color: #ef4444; } .warn { color: #f59e0b; }
+  .mode-bar { font-size: 11px; padding: 4px 10px; background: #0f172a; border-bottom: 1px solid #334155; color: #94a3b8; display: flex; gap: 14px; align-items: center; }
+  .citation { background: #0f172a; border: 1px solid #1e293b; border-radius: 4px; padding: 8px; margin-bottom: 8px; }
+  .citation .cite-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .citation .doc { color: #22d3ee; font-weight: 700; }
+  .citation .quote { color: #cbd5e1; font-size: 12px; margin-top: 4px; }
+  .citation .path { color: #94a3b8; font-size: 11px; }
+  .answer-box { background: #020617; border: 1px solid #1e293b; border-radius: 4px; padding: 10px; margin-top: 8px; color: #e2e8f0; line-height:1.5; }
+  .latency { display:flex; gap:14px; font-size:11px; color:#94a3b8; margin-top:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>CiteVault &middot; Search and Eval Console</h1>
+    <div id="mode" class="pill off">sandbox</div>
+  </div>
+
+  <div class="mode-bar" id="modeBar" style="display:none;">
+    <span id="modeLabel">mode: sandbox</span>
+    <span id="backendInfo">backend unreachable - sample playback</span>
+  </div>
+
+  <div class="panel" style="grid-column: 1 / 2; grid-row: 2 / 3;">
+    <div class="panel-head">Query Console</div>
+    <div class="panel-body">
+      <div class="row">
+        <div class="col">
+          <label>Query</label>
+          <input id="query" placeholder="e.g. What does CB-409 specify?" />
+        </div>
+        <div class="col">
+          <label>Mode</label>
+          <select id="mode"><option>hybrid_rerank</option><option>hybrid</option><option>dense</option><option>lexical</option></select>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <button class="small primary" onclick="runPreset('exact')">Exact Rule ID Lookup</button>
+        <button class="small" onclick="runPreset('conceptual')">Conceptual Paraphrase Query</button>
+        <button class="small danger" onclick="runPreset('trap')">Unanswerable Trap Query</button>
+        <button class="small" onclick="runQuery()">run</button>
+        <button class="small" onclick="clearTrace()">clear</button>
+      </div>
+      <div id="statusLine" class="muted" style="margin-top:6px;"></div>
+      <div id="answer" class="answer-box" style="display:none;"></div>
+      <div id="citations" style="margin-top:8px;"></div>
+      <div id="latency" class="latency"></div>
+    </div>
+  </div>
+
+  <div class="panel" style="grid-column: 2 / 3; grid-row: 2 / 3;">
+    <div class="panel-head">Health</div>
+    <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
+      <div>health <span id="healthVal" class="val">--</span></div>
+      <div>chunks <span id="chunks" class="val">--</span></div>
+      <div class="muted" id="healthTs">--</div>
+    </div>
+  </div>
+
+  <div class="panel" style="grid-column: 3 / 4; grid-row: 2 / 3;">
+    <div class="panel-head">120-Query Ablation (artifacts/eval_results.json)</div>
+    <div class="panel-body">
+      <table id="ablationTable">
+        <thead><tr><th>mode</th><th>recall@5</th><th>mrr</th><th>ndcg@10</th><th>citation validity %</th><th>refusal accuracy %</th><th>p50 ms</th><th>p95 ms</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" style="grid-column: 1 / 4; grid-row: 3 / 4;">
+    <div class="panel-head">Trace</div>
+    <div class="panel-body" id="trace" style="font-size:11px; line-height:1.4; max-height:180px; overflow-y:auto;"></div>
+  </div>
+</div>
+<script>
+const API = window.location.origin;
+let live = false;
+function log(msg,cls=''){
+  const el=document.getElementById('trace');
+  const div=document.createElement('div');
+  div.style.padding='2px 0';
+  div.style.borderBottom='1px solid #0f172a';
+  div.innerHTML = '<span class="muted">'+new Date().toISOString().slice(11,23)+'</span> '+(cls?'<span class="'+cls+'">':'')+esc(msg)+(cls?'</span>':'');
+  el.insertBefore(div, el.firstChild);
+  while(el.children.length>40) el.removeChild(el.lastChild);
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmt(n,d){ if(n==null) return '--'; return Number(n).toFixed(d||2); }
+function setMode(isLive){
+  live=isLive;
+  const m=document.getElementById('modeEl');
+  const ml=document.getElementById('modeLabel');
+  const bi=document.getElementById('backendInfo');
+  const bar=document.getElementById('modeBar');
+  if(isLive){ m.textContent='live'; m.className='pill live'; ml.textContent='mode: live'; bar.style.display='flex'; bi.textContent='backend reachable - live API calls'; }
+  else { m.textContent='sandbox'; m.className='pill off'; ml.textContent='mode: sandbox'; bar.style.display='flex'; bi.textContent='backend unreachable - sample playback from artifacts/'; }
+}
+async function probe(){
+  try{
+    const r=await fetch(API+'/health',{cache:'no-store'});
+    if(r.ok) return true;
+  }catch(e){}
+  return false;
+}
+async function init(){
+  setMode(await probe());
+  if(live){ loadHealth(); }
+  else { loadAblationSandbox(); }
+}
+async function loadHealth(){
+  try{
+    const r=await fetch(API+'/health',{cache:'no-store'});
+    if(r.ok){
+      const j=await r.json();
+      document.getElementById('healthVal').textContent=j.status||'--';
+      document.getElementById('healthVal').className='val '+(j.status=='ok'?'ok':'bad');
+      document.getElementById('chunks').textContent=j.chunks||'--';
+      document.getElementById('healthTs').textContent=new Date().toISOString();
+    }
+  }catch(e){ log('health fetch failed','bad'); }
+}
+async function loadAblationSandbox(){
+  try{
+    const r=await fetch('./artifacts/eval_results.json',{cache:'no-store'});
+    if(r.ok){ renderAblation(await r.json()); document.getElementById('backendInfo').textContent='sample playback from artifacts/eval_results.json'; }
+  }catch(e){ log('no eval artifact available','warn'); }
+}
+function renderAblation(d){
+  const modes=d.modes||{};
+  const tb=document.querySelector('#ablationTable tbody');
+  tb.innerHTML='';
+  for(const [m,v] of Object.entries(modes)){
+    const o=v.overall||{};
+    const tr=document.createElement('tr');
+    tr.innerHTML='<td class="sym">'+esc(m)+'</td><td>'+fmt(o.Recall_At_5||o.Recall@5)+'</td><td>'+fmt(o.MRR)+'</td><td>'+fmt(o.NDCG_10||o.NDCG@10)+'</td><td>'+fmt(o.Citation_Span_Validity_Percent||o['Citation Span Validity %'])+'</td><td>'+fmt(o.Unanswerable_Refusal_Accuracy_Percent||o['Unanswerable Refusal Accuracy %'])+'</td><td>'+fmt(o.P50_Latency_Ms||o['P50 Latency (ms)'])+'</td><td>'+fmt(o.P95_Latency_Ms||o['P95 Latency (ms)'])+'</td>';
+    tb.appendChild(tr);
+  }
+}
+function setStatus(txt,cls){ const el=document.getElementById('statusLine'); el.textContent=txt; el.className='muted '+(cls||''); }
+function showAnswer(j){
+  const box=document.getElementById('answer');
+  box.style.display='block';
+  box.innerHTML='<strong>status:</strong> <span class="badge '+(j.status==='answered'?'ok':'bad')+'">'+esc(j.status)+'</span>';
+  if(j.answer) box.innerHTML+='<div style="margin-top:6px;">'+esc(j.answer)+'</div>';
+  const cites=document.getElementById('citations');
+  cites.innerHTML='';
+  (j.citations||[]).forEach(c=>{
+    const div=document.createElement('div');
+    div.className='citation';
+    div.innerHTML='<div class="cite-head"><span class="doc">'+esc(c.doc_id)+'</span> <span class="badge '+(c.verified_in_source?'ok':'bad')+'">'+(c.verified_in_source?'verified':'unverified')+'</span></div><div class="path">'+esc(c.section_path||'')+'</div><div class="quote">'+esc(c.quote||'')+'</div>';
+    cites.appendChild(div);
+  });
+  const lb=j.latency_breakdown_ms||{};
+  document.getElementById('latency').innerHTML='retrieval '+fmt(lb.retrieval)+' ms &middot; rerank '+fmt(lb.rerank)+' ms &middot; generation '+fmt(lb.generation)+' ms &middot; total '+fmt(lb.total)+' ms';
+}
+function clearTrace(){ document.getElementById('trace').innerHTML=''; document.getElementById('answer').style.display='none'; document.getElementById('citations').innerHTML=''; document.getElementById('latency').innerHTML=''; setStatus(''); }
+async function runQuery(){
+  const q=document.getElementById('query').value;
+  const m=document.getElementById('mode').value;
+  if(!q){ setStatus('enter a query','warn'); return; }
+  setStatus('querying...','');
+  const t0=performance.now();
+  try{
+    const r=await fetch(API+'/v1/query',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,mode:m,top_k:5})}));
+    const j=await r.json();
+    const lat=((performance.now()-t0)*1000).toFixed(1);
+    setStatus('status '+r.status+' ('+lat+' ms)', r.ok?'ok':'bad');
+    log('POST /v1/query mode='+m+' -> '+j.status+' ('+lat+' ms)');
+    showAnswer(j);
+  }catch(e){
+    setStatus('request failed','bad'); log('query error: '+String(e),'bad');
+  }
+}
+function runPreset(kind){
+  const presets={
+    exact:{query:'What does CB-409 specify?',mode:'hybrid_rerank',note:'exact rule identifier lookup'},
+    conceptual:{query:'How long do contested card cases have to send supporting proof?',mode:'hybrid_rerank',note:'conceptual paraphrase of chargeback evidence rule'},
+    trap:{query:'What is the treasury FX desk weekend staffing rota?',mode:'hybrid_rerank',note:'unanswerable trap - expects insufficient_evidence abstention'}
+  };
+  const p=presets[kind];
+  document.getElementById('query').value=p.query;
+  document.getElementById('mode').value=p.mode;
+  setStatus(p.note,'');
+  runQuery();
+}
+init();
+</script>
+</body>
+</html>
