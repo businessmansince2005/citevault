@@ -20,7 +20,8 @@ def chunk_document(doc, max_chars=1100):
     chunks=[]; headings=[]; block=[]
     def flush():
         nonlocal block
-        content='\n'.join(block).strip(); block=[]
+        body='\n'.join(block).strip(); block=[]
+        content=(' > '.join(headings)+'\n'+body).strip() if body else ''
         if content:
             ids=sorted(set(re.findall(r'\b[A-Z][A-Z0-9]*(?:[-_][A-Z0-9]+)+\b',content)))
             chunks.append({'doc_id':doc_id,'chunk_index':len(chunks),'section_path':' > '.join(headings) or doc.get('title','Untitled'),'content':content,'metadata':{**doc.get('metadata',{}),'identifiers':ids,'title':doc.get('title','')}})

@@ -1,4 +1,5 @@
 from .ingest import embed
+import re, json
 from .reranker import expanded
 
 RRF_SQL="""
@@ -12,9 +13,9 @@ WITH filtered AS (
  SELECT doc_id,chunk_index,row_number() OVER(ORDER BY embedding <=> $1::vector) AS rank
  FROM filtered ORDER BY embedding <=> $1::vector LIMIT 30
 ), lexical AS (
- SELECT doc_id,chunk_index,row_number() OVER(ORDER BY ts_rank_cd(search_tsv,websearch_to_tsquery('english',$2)) DESC) AS rank
- FROM filtered WHERE search_tsv @@ websearch_to_tsquery('english',$2)
- ORDER BY ts_rank_cd(search_tsv,websearch_to_tsquery('english',$2)) DESC LIMIT 30
+ SELECT doc_id,chunk_index,row_number() OVER(ORDER BY CASE WHEN $7::text IS NOT NULL AND content ILIKE '%'||$7||'%' THEN 0 ELSE 1 END,ts_rank_cd(search_tsv,websearch_to_tsquery('english',$2)) DESC) AS rank
+ FROM filtered WHERE search_tsv @@ websearch_to_tsquery('english',$2) OR ($7::text IS NOT NULL AND content ILIKE '%'||$7||'%')
+ ORDER BY CASE WHEN $7::text IS NOT NULL AND content ILIKE '%'||$7||'%' THEN 0 ELSE 1 END,ts_rank_cd(search_tsv,websearch_to_tsquery('english',$2)) DESC LIMIT 30
 ), fused AS (
  SELECT COALESCE(d.doc_id,l.doc_id) doc_id,COALESCE(d.chunk_index,l.chunk_index) chunk_index,
         d.rank dense_rank,l.rank lexical_rank,
@@ -39,5 +40,11 @@ def reciprocal_rank_fusion(dense_ids, lexical_ids, k=60):
 
 async def retrieve(conn, query, mode='hybrid', doc_id=None, department=None, effective_year=None, limit=30):
     vector='['+','.join(f'{x:.8f}' for x in embed(' '.join(expanded(query))))+']'
-    rows=await conn.fetch(RRF_SQL,vector,query,mode,doc_id,department,effective_year)
-    return [dict(row) for row in rows[:limit]]
+    identifier=next(iter(re.findall(r'\b[A-Z][A-Z0-9]*(?:[-_][A-Z0-9]+)+\b',query)),None)
+    rows=await conn.fetch(RRF_SQL,vector,query,mode,doc_id,department,effective_year,identifier)
+    output=[]
+    for row in rows[:limit]:
+        item=dict(row)
+        if isinstance(item.get('metadata'),str): item['metadata']=json.loads(item['metadata'])
+        output.append(item)
+    return output

@@ -17,7 +17,8 @@ def verify_citations(citations, chunks):
 def extractive_answer(query, rows):
     if not rows:return None,[]
     best=rows[0]
-    sentences=[x.strip() for x in re.split(r'(?<=[.!?])\s+|\n+',best['content']) if x.strip()]
+    source_text=best['content'].split('\n',1)[-1]
+    sentences=[x.strip() for x in re.split(r'(?<=[.!?])\s+|\n+',source_text) if x.strip()]
     quote=max(sentences,key=lambda s:interaction_score(query,s)) if sentences else best['content'].strip()
     if not quote: quote=best['content'].strip()
     citation={'doc_id':best['doc_id'],'chunk_id':best['chunk_index'],'section_path':best['section_path'],'quote':quote}

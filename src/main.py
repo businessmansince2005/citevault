@@ -1,4 +1,4 @@
-import os, json
+import os, json, asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
@@ -9,7 +9,15 @@ pool=None
 @asynccontextmanager
 async def lifespan(app):
     global pool
-    pool=await asyncpg.create_pool(os.getenv('DATABASE_URL','postgres://cite:cite@localhost:5432/citevault'),min_size=1,max_size=10)
+    error=None
+    for attempt in range(30):
+        try:
+            pool=await asyncpg.create_pool(os.getenv('DATABASE_URL','postgres://cite:cite@localhost:5432/citevault'),min_size=1,max_size=10)
+            break
+        except (OSError,asyncpg.PostgresError) as exc:
+            error=exc
+            if attempt==29: raise
+            await asyncio.sleep(min(0.2*(attempt+1),2))
     async with pool.acquire() as c:
         await c.execute('CREATE EXTENSION IF NOT EXISTS vector')
         await c.execute('''CREATE TABLE IF NOT EXISTS document_chunks(doc_id text NOT NULL,chunk_index int NOT NULL,section_path text NOT NULL,content text NOT NULL,metadata jsonb NOT NULL DEFAULT '{}'::jsonb,embedding vector(384) NOT NULL,search_tsv tsvector NOT NULL,PRIMARY KEY(doc_id,chunk_index))''')
