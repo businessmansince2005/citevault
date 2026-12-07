@@ -5,4 +5,5 @@ RUN pip install --no-cache-dir .
 COPY src ./src
 COPY data ./data
 COPY static ./static
+COPY artifacts ./artifacts
 CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]

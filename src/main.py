@@ -48,8 +48,13 @@ class Document(BaseModel):
     content: str
 @app.get('/health')
 async def health():
-    async with pool.acquire() as c: await c.fetchval('SELECT 1')
-    return {'status':'ok','chunks':await pool.fetchval('SELECT count(*) FROM document_chunks')}
+    if pool is None:
+        return {'status':'degraded','database':'disconnected','chunks':0}
+    try:
+        async with pool.acquire() as c: await c.fetchval('SELECT 1')
+        return {'status':'ok','database':'connected','chunks':await pool.fetchval('SELECT count(*) FROM document_chunks')}
+    except (OSError, asyncpg.PostgresError):
+        return {'status':'degraded','database':'disconnected','chunks':0}
 @app.post('/v1/documents/ingest')
 async def ingest(doc:Document):
     async with pool.acquire() as c: rows=await store_document(c,doc.model_dump())
