@@ -35,3 +35,7 @@ def rerank(query, rows, top_k=5):
     start=time.perf_counter()
     ranked=sorted(rows[:20],key=lambda row:(interaction_score(query,row['content']),float(row.get('score',0))),reverse=True)
     return ranked[:top_k],(time.perf_counter()-start)*1000
+
+
+def should_abstain(query, rows, threshold=0.12):
+    return not rows or interaction_score(query,rows[0]['content'])<threshold

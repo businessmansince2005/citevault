@@ -39,6 +39,10 @@ async def search(q:str,mode:str='hybrid',doc_id:str|None=None,department:str|Non
     if mode not in {'lexical','dense','hybrid','hybrid_rerank'}: raise HTTPException(400,'unknown retrieval mode')
     from .retriever import retrieve
     async with pool.acquire() as c: rows=await retrieve(c,q,mode,doc_id,department,effective_year)
+    if mode=='hybrid_rerank':
+        from .reranker import rerank
+        rows,_=rerank(q,rows,5)
+    else: rows=rows[:5]
     return {'results':rows}
 
 class Query(BaseModel):
@@ -53,7 +57,7 @@ class Query(BaseModel):
 async def query(body:Query):
     import time
     from .retriever import retrieve
-    from .reranker import rerank
+    from .reranker import rerank,should_abstain
     from .generator import synthesize,verify_citations
     if body.mode not in {'lexical','dense','hybrid','hybrid_rerank'}: raise HTTPException(400,'unknown retrieval mode')
     started=time.perf_counter(); breakdown={'retrieval':0.0,'rerank':0.0,'generation':0.0}
@@ -62,9 +66,8 @@ async def query(body:Query):
         if body.mode=='hybrid_rerank':
             candidates,breakdown['rerank']=rerank(body.query,rows,max(1,min(body.top_k,20)))
         else:candidates=rows[:max(1,min(body.top_k,20))]
-        confidence=__import__('src.reranker',fromlist=['interaction_score']).interaction_score(body.query,candidates[0]['content']) if candidates else 0.0
         threshold=float(os.getenv('MIN_CONFIDENCE_THRESHOLD','0.12'))
-        if not candidates or confidence<threshold:
+        if should_abstain(body.query,candidates,threshold):
             total=(time.perf_counter()-started)*1000
             return {'status':'insufficient_evidence','answer':None,'citations':[],'latency_breakdown_ms':{**breakdown,'total':total}}
         t=time.perf_counter(); answer,citations=await synthesize(body.query,candidates); breakdown['generation']=(time.perf_counter()-t)*1000
