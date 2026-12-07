@@ -1,0 +1,13 @@
+services:
+  api:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: postgres://cite:cite@postgres:5432/citevault
+      EXTRACTIVE_FALLBACK: "true"
+      MIN_CONFIDENCE_THRESHOLD: "0.12"
+    depends_on: [postgres]
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment: {POSTGRES_USER: cite, POSTGRES_PASSWORD: cite, POSTGRES_DB: citevault}
+    ports: ["5432:5432"]
