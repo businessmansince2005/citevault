@@ -40,3 +40,39 @@ async def search(q:str,mode:str='hybrid',doc_id:str|None=None,department:str|Non
     from .retriever import retrieve
     async with pool.acquire() as c: rows=await retrieve(c,q,mode,doc_id,department,effective_year)
     return {'results':rows}
+
+class Query(BaseModel):
+    query: str
+    mode: str='hybrid_rerank'
+    top_k: int=5
+    doc_id: str|None=None
+    department: str|None=None
+    effective_year: int|None=None
+
+@app.post('/v1/query')
+async def query(body:Query):
+    import time
+    from .retriever import retrieve
+    from .reranker import rerank
+    from .generator import synthesize,verify_citations
+    if body.mode not in {'lexical','dense','hybrid','hybrid_rerank'}: raise HTTPException(400,'unknown retrieval mode')
+    started=time.perf_counter(); breakdown={'retrieval':0.0,'rerank':0.0,'generation':0.0}
+    async with pool.acquire() as c:
+        t=time.perf_counter(); rows=await retrieve(c,body.query,body.mode,body.doc_id,body.department,body.effective_year); breakdown['retrieval']=(time.perf_counter()-t)*1000
+        if body.mode=='hybrid_rerank':
+            candidates,breakdown['rerank']=rerank(body.query,rows,max(1,min(body.top_k,20)))
+        else:candidates=rows[:max(1,min(body.top_k,20))]
+        confidence=__import__('src.reranker',fromlist=['interaction_score']).interaction_score(body.query,candidates[0]['content']) if candidates else 0.0
+        threshold=float(os.getenv('MIN_CONFIDENCE_THRESHOLD','0.12'))
+        if not candidates or confidence<threshold:
+            total=(time.perf_counter()-started)*1000
+            return {'status':'insufficient_evidence','answer':None,'citations':[],'latency_breakdown_ms':{**breakdown,'total':total}}
+        t=time.perf_counter(); answer,citations=await synthesize(body.query,candidates); breakdown['generation']=(time.perf_counter()-t)*1000
+        source={(r['doc_id'],r['chunk_index']):r['content'] for r in candidates}
+        citations=verify_citations(citations,source)
+        citations=[c for c in citations if c['verified_in_source']]
+        if not citations:
+            total=(time.perf_counter()-started)*1000
+            return {'status':'insufficient_evidence','answer':None,'citations':[],'latency_breakdown_ms':{**breakdown,'total':total}}
+        total=(time.perf_counter()-started)*1000
+        return {'status':'answered','answer':answer,'citations':citations,'latency_breakdown_ms':{**breakdown,'total':total}}
