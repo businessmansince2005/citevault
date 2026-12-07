@@ -33,3 +33,10 @@ async def health():
 async def ingest(doc:Document):
     async with pool.acquire() as c: rows=await store_document(c,doc.model_dump())
     return {'doc_id':doc.doc_id,'chunks':len(rows)}
+
+@app.get('/v1/search')
+async def search(q:str,mode:str='hybrid',doc_id:str|None=None,department:str|None=None,effective_year:int|None=None):
+    if mode not in {'lexical','dense','hybrid','hybrid_rerank'}: raise HTTPException(400,'unknown retrieval mode')
+    from .retriever import retrieve
+    async with pool.acquire() as c: rows=await retrieve(c,q,mode,doc_id,department,effective_year)
+    return {'results':rows}
