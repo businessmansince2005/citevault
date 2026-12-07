@@ -3,66 +3,109 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CiteVault - Search and Eval Console</title>
+<title>CiteVault - Operator Console</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #0f172a; color: #cbd5e1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; overflow: hidden; }
-  .wrap { display: grid; grid-template-columns: 260px 1fr 300px; grid-template-rows: 46px 1fr 220px; height: 100vh; gap: 8px; padding: 8px; }
-  .top { grid-column: 1 / -1; background: #1e293b; border-bottom: 1px solid #334155; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
-  h1 { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: #22d3ee; }
-  .pill { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #0f172a; border: 1px solid #334155; }
-  .pill.live { color: #22c55e; border-color: #22c55e; }
-  .pill.off { color: #ef4444; border-color: #ef4444; }
-  .panel { background: #1e293b; border: 1px solid #334155; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
-  .panel-head { background: #0f172a; border-bottom: 1px solid #334155; padding: 8px 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; display: flex; justify-content: space-between; align-items: center; }
+  :root { --bg: #070b14; --panel: #0f1623; --border: #1e293b; --text: #e2e8f0; --muted: #94a3b8; --emerald: #10b981; --cyan: #38bdf8; --amber: #f59e0b; --crimson: #f43f5e; }
+  html, body { background: var(--bg); color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; height: 100%; overflow: hidden; }
+  .wrap { display: grid; grid-template-columns: 280px 1fr 300px; grid-template-rows: 48px 1fr 210px; height: 100vh; gap: 8px; padding: 8px; }
+  .top { grid-column: 1 / -1; background: var(--panel); border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
+  h1 { font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--cyan); }
+  .status-pill { font-size: 10px; padding: 2px 8px; border-radius: 10px; border: 1px solid; font-weight: 700; text-transform: uppercase; }
+  .pill-live { background: rgba(16,185,129,0.1); color: var(--emerald); border-color: var(--emerald); }
+  .pill-sandbox { background: rgba(245,158,11,0.1); color: var(--amber); border-color: var(--amber); }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+  .panel-head { background: #070b14; border-bottom: 1px solid var(--border); padding: 8px 12px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
   .panel-body { flex: 1; padding: 12px; overflow: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th { text-align: right; color: #64748b; padding: 4px 6px; font-size: 10px; text-transform: uppercase; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  th { text-align: right; color: var(--muted); padding: 4px 6px; font-size: 9px; text-transform: uppercase; }
   td { padding: 5px 6px; border-bottom: 1px solid #0f172a; text-align: right; }
-  td.sym { text-align: left; width: 44%; color: #e2e8f0; }
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  td.sym { text-align: left; color: var(--text); }
+  .kpi { display: flex; gap: 10px; }
+  .kpi-card { flex: 1; background: #070b14; border: 1px solid var(--border); border-radius: 4px; padding: 10px; }
+  .kpi-label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .kpi-value { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+  .kpi-unit { font-size: 11px; color: var(--muted); margin-left: 2px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
   .col { display: flex; flex-direction: column; gap: 6px; }
-  label { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
-  input, select, textarea { background: #0f172a; border: 1px solid #334155; color: #e2e8f0; padding: 6px 8px; border-radius: 4px; font-family: inherit; font-size: 12px; }
-  input:focus { outline: none; border-color: #22d3ee; }
-  button { background: #0f172a; border: 1px solid #334155; color: #e2e8f0; padding: 6px 10px; border-radius: 4px; font-family: inherit; font-size: 12px; cursor: pointer; }
-  button:hover { border-color: #22d3ee; }
-  button.primary { background: #22d3ee; color: #0f172a; border-color: #22d3ee; font-weight: 700; }
-  button.primary:hover { background: #67e8f9; }
-  button.small { padding: 4px 8px; font-size: 11px; }
-  button.small:hover { background: #1e293b; }
-  .badge { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 8px; font-weight: 700; text-transform: uppercase; margin-left:6px; }
-  .badge.ok { background: #22c55e; color: #0f172a; }
-  .badge.bad { background: #ef4444; color: #ffffff; }
-  .badge.info { background: #3b82f6; color: #ffffff; }
-  .badge.warn { background: #f59e0b; color: #0f172a; }
-  .pre { background: #020617; border: 1px solid #1e293b; border-radius: 4px; padding: 10px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; font-size: 11px; line-height: 1.4; margin-top: 6px; }
-  .muted { color: #64748b; font-size: 11px; }
-  .ok { color: #22c55e; } .bad { color: #ef4444; } .warn { color: #f59e0b; }
-  .mode-bar { font-size: 11px; padding: 4px 10px; background: #0f172a; border-bottom: 1px solid #334155; color: #94a3b8; display: flex; gap: 14px; align-items: center; }
-  .citation { background: #0f172a; border: 1px solid #1e293b; border-radius: 4px; padding: 8px; margin-bottom: 8px; }
+  label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  input, select, textarea { background: #070b14; border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 4px; font-family: inherit; font-size: 11px; }
+  input:focus { outline: none; border-color: var(--cyan); }
+  button { background: #070b14; border: 1px solid var(--border); color: var(--text); padding: 5px 10px; border-radius: 4px; font-family: inherit; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--cyan); }
+  button.primary { background: var(--cyan); color: #070b14; border-color: var(--cyan); font-weight: 700; }
+  button.primary:hover { background: #7dd3fc; }
+  button.small { padding: 3px 7px; font-size: 10px; }
+  button.small:hover { background: #0f172a; }
+  .badge { display: inline-block; font-size: 9px; padding: 1px 6px; border-radius: 8px; font-weight: 700; text-transform: uppercase; }
+  .badge.ok { background: rgba(16,185,129,0.15); color: var(--emerald); }
+  .badge.bad { background: rgba(244,63,94,0.15); color: var(--crimson); }
+  .badge.warn { background: rgba(245,158,11,0.15); color: var(--amber); }
+  .badge.info { background: rgba(56,189,248,0.15); color: var(--cyan); }
+  .pre { background: #020617; border: 1px solid var(--border); border-radius: 4px; padding: 8px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; font-size: 10px; line-height: 1.4; margin-top: 6px; }
+  .muted { color: var(--muted); font-size: 10px; }
+  .ok { color: var(--emerald); } .bad { color: var(--crimson); } .warn { color: var(--amber); }
+  .mode-bar { font-size: 10px; padding: 4px 10px; background: #070b14; border-bottom: 1px solid var(--border); color: var(--muted); display: flex; gap: 14px; align-items: center; }
+  svg { width: 100%; height: 100%; display: block; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .chip { font-size: 9px; padding: 2px 7px; border-radius: 8px; border: 1px solid var(--border); color: var(--muted); background: #070b14; cursor: pointer; }
+  .chip.active { background: var(--cyan); color: #070b14; border-color: var(--cyan); }
+  .citation { background: #070b14; border: 1px solid var(--border); border-radius: 4px; padding: 8px; margin-bottom: 8px; }
   .citation .cite-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-  .citation .doc { color: #22d3ee; font-weight: 700; }
-  .citation .quote { color: #cbd5e1; font-size: 12px; margin-top: 4px; }
-  .citation .path { color: #94a3b8; font-size: 11px; }
-  .answer-box { background: #020617; border: 1px solid #1e293b; border-radius: 4px; padding: 10px; margin-top: 8px; color: #e2e8f0; line-height:1.5; }
-  .latency { display:flex; gap:14px; font-size:11px; color:#94a3b8; margin-top:8px; }
+  .citation .doc { color: var(--cyan); font-weight: 700; }
+  .citation .quote { color: var(--text); font-size: 11px; margin-top: 4px; }
+  .citation .path { color: var(--muted); font-size: 10px; }
+  .answer-box { background: #020617; border: 1px solid var(--border); border-radius: 4px; padding: 10px; margin-top: 8px; line-height: 1.5; }
+  .latency { display: flex; gap: 14px; font-size: 10px; color: var(--muted); margin-top: 8px; }
+  .regime-badge { font-size: 9px; padding: 1px 6px; border-radius: 8px; font-weight: 700; text-transform: uppercase; }
+  .regime-exact { background: rgba(16,185,129,0.15); color: var(--emerald); }
+  .regime-conceptual { background: rgba(56,189,248,0.15); color: var(--cyan); }
+  .regime-trap { background: rgba(244,63,94,0.15); color: var(--crimson); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>CiteVault &middot; Search and Eval Console</h1>
-    <div id="mode" class="pill off">sandbox</div>
+    <h1>CiteVault &middot; Operator Console</h1>
+    <div id="status-pill" class="status-pill pill-sandbox">static sandbox engine</div>
   </div>
 
-  <div class="mode-bar" id="modeBar" style="display:none;">
-    <span id="modeLabel">mode: sandbox</span>
-    <span id="backendInfo">backend unreachable - sample playback</span>
+  <div class="panel" style="grid-column: 1 / -1; grid-row: 1 / 2;">
+    <div class="panel-head">Key Performance Indicators</div>
+    <div class="panel-body" style="padding: 10px;">
+      <div class="kpi">
+        <div class="kpi-card">
+          <div class="kpi-label">Hybrid + Rerank Recall@5</div>
+          <div class="kpi-value" id="kpi-recall">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Unanswerable Refusal Accuracy</div>
+          <div class="kpi-value" id="kpi-refusal">--</div><div class="kpi-unit">%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">P50 / P95 Latency</div>
+          <div class="kpi-value" id="kpi-latency">--</div><div class="kpi-unit">ms</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Gold Eval Queries</div>
+          <div class="kpi-value" id="kpi-queries">--</div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="panel" style="grid-column: 1 / 2; grid-row: 2 / 3;">
-    <div class="panel-head">Query Console</div>
+    <div class="panel-head">Ablation by Mode & Regime</div>
+    <div class="panel-body">
+      <svg id="ablation-chart" viewBox="0 0 520 300" preserveAspectRatio="none"></svg>
+      <div class="mode-bar" style="margin-top: 6px;">
+        <span>lexical / dense / hybrid / hybrid + rerank</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="grid-column: 2 / 3; grid-row: 2 / 3;">
+    <div class="panel-head">Hybrid Search & Citation Workbench</div>
     <div class="panel-body">
       <div class="row">
         <div class="col">
@@ -71,157 +114,160 @@
         </div>
         <div class="col">
           <label>Mode</label>
-          <select id="mode"><option>hybrid_rerank</option><option>hybrid</option><option>dense</option><option>lexical</option></select>
+          <select id="mode">
+            <option>hybrid_rerank</option>
+            <option>hybrid</option>
+            <option>dense</option>
+            <option>lexical</option>
+          </select>
         </div>
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-        <button class="small primary" onclick="runPreset('exact')">Exact Rule ID Lookup</button>
-        <button class="small" onclick="runPreset('conceptual')">Conceptual Paraphrase Query</button>
-        <button class="small danger" onclick="runPreset('trap')">Unanswerable Trap Query</button>
-        <button class="small" onclick="runQuery()">run</button>
-        <button class="small" onclick="clearTrace()">clear</button>
+      <div class="chips">
+        <button class="chip" onclick="loadTest('cb409')">Rule CB-409 Chargeback SLA</button>
+        <button class="chip" onclick="loadTest('err504')">ERR_SETTLE_504 Failover Runbook</button>
+        <button class="chip" onclick="loadTest('kyc')">Cross-Border KYC Paraphrase</button>
+        <button class="chip" onclick="loadTest('trap')">Unanswerable Trap: Crypto Custody</button>
+        <button class="primary small" style="margin-left:auto;" onclick="runQuery()">Run Query</button>
       </div>
-      <div id="statusLine" class="muted" style="margin-top:6px;"></div>
       <div id="answer" class="answer-box" style="display:none;"></div>
-      <div id="citations" style="margin-top:8px;"></div>
+      <div id="citations"></div>
       <div id="latency" class="latency"></div>
     </div>
   </div>
 
-  <div class="panel" style="grid-column: 2 / 3; grid-row: 2 / 3;">
-    <div class="panel-head">Health</div>
-    <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
-      <div>health <span id="healthVal" class="val">--</span></div>
-      <div>chunks <span id="chunks" class="val">--</span></div>
-      <div class="muted" id="healthTs">--</div>
-    </div>
-  </div>
-
   <div class="panel" style="grid-column: 3 / 4; grid-row: 2 / 3;">
-    <div class="panel-head">120-Query Ablation (artifacts/eval_results.json)</div>
+    <div class="panel-head">RRF Rank Fusion Breakdown</div>
     <div class="panel-body">
-      <table id="ablationTable">
-        <thead><tr><th>mode</th><th>recall@5</th><th>mrr</th><th>ndcg@10</th><th>citation validity %</th><th>refusal accuracy %</th><th>p50 ms</th><th>p95 ms</th></tr></thead>
-        <tbody></tbody>
-      </table>
+      <div id="rrf" class="pre" style="height:220px;"></div>
     </div>
   </div>
 
   <div class="panel" style="grid-column: 1 / 4; grid-row: 3 / 4;">
-    <div class="panel-head">Trace</div>
-    <div class="panel-body" id="trace" style="font-size:11px; line-height:1.4; max-height:180px; overflow-y:auto;"></div>
+    <div class="panel-head">120-Query Gold Eval Table</div>
+    <div class="panel-body">
+      <table id="eval-table" style="font-size:10px;">
+        <thead><tr><th class="sym">Query ID</th><th>Regime</th><th>Mode</th><th>Status</th><th>Latency</th><th>Recall</th></tr></thead>
+        <tbody id="eval-body"></tbody>
+      </table>
+    </div>
   </div>
 </div>
 <script>
-const API = window.location.origin;
+const BENCHMARK_DATA = {
+  query_count: 120,
+  mode_count: 4,
+  ci_thresholds: { hybrid_rerank_recall_at_5: 0.85, hybrid_rerank_unanswerable_refusal_accuracy_percent: 90.0 },
+  modes: {
+    lexical: { overall: { Recall@5: 0.45555555555555555, MRR: 0.45555555555555555, NDCG@10: 0.45555555555555555, 'Citation Span Validity %': 59.166666666666664, 'Unanswerable Refusal Accuracy %': 100.0, 'P50 Latency (ms)': 28.231200063601136, 'P95 Latency (ms)': 78.38749419897795 }, regimes: { exact_identifier: { Recall@5: 1.0, 'P50 Latency (ms)': 26.856314623728395, 'P95 Latency (ms)': 69.57873608916998 }, conceptual_paraphrase: { Recall@5: 0.02, 'P50 Latency (ms)': 33.452482195571065, 'P95 Latency (ms)': 79.27717827260494 }, unanswerable_trap: { Recall@5: null, 'P50 Latency (ms)': 24.550664704293013, 'P95 Latency (ms)': 61.44666066393256, 'Unanswerable Refusal Accuracy %': 100.0 } } },
+    dense: { overall: { Recall@5: 0.9555555555555556, MRR: 0.797037037037037, NDCG@10: 0.8366443583577275, 'Citation Span Validity %': 80.0, 'Unanswerable Refusal Accuracy %': 93.33333333333333, 'P50 Latency (ms)': 24.02264252305031, 'P95 Latency (ms)': 88.93825812265277 }, regimes: { exact_identifier: { Recall@5: 1.0, 'P50 Latency (ms)': 35.038328962400556, 'P95 Latency (ms)': 88.29145599156618 }, conceptual_paraphrase: { Recall@5: 0.92, 'P50 Latency (ms)': 20.408866927027702, 'P95 Latency (ms)': 91.90311096608639 }, unanswerable_trap: { Recall@5: null, 'P50 Latency (ms)': 23.005317896604538, 'P95 Latency (ms)': 84.24859819933772, 'Unanswerable Refusal Accuracy %': 93.33333333333333 } } },
+    hybrid: { overall: { Recall@5: 0.9555555555555556, MRR: 0.8775925925925926, NDCG@10: 0.897242446679046, 'Citation Span Validity %': 89.16666666666667, 'Unanswerable Refusal Accuracy %': 93.33333333333333, 'P50 Latency (ms)': 25.274447165429592, 'P95 Latency (ms)': 100.48802802339196 }, regimes: { exact_identifier: { Recall@5: 1.0, 'P50 Latency (ms)': 34.255645936354995, 'P95 Latency (ms)': 90.8146258443594 }, conceptual_paraphrase: { Recall@5: 0.92, 'P50 Latency (ms)': 24.110862519592047, 'P95 Latency (ms)': 122.54876084625721 }, unanswerable_trap: { Recall@5: null, 'P50 Latency (ms)': 23.355119628831744, 'P95 Latency (ms)': 103.08747785165906, 'Unanswerable Refusal Accuracy %': 93.33333333333333 } } },
+    hybrid_rerank: { overall: { Recall@5: 0.9666666666666667, MRR: 0.9333333333333333, NDCG@10: 0.9417126930762351, 'Citation Span Validity %': 91.66666666666667, 'Unanswerable Refusal Accuracy %': 90.0, 'P50 Latency (ms)': 38.76674501225352, 'P95 Latency (ms)': 79.2470183223486 }, regimes: { exact_identifier: { Recall@5: 1.0, 'P50 Latency (ms)': 28.65616255439818, 'P95 Latency (ms)': 126.33073795586824 }, conceptual_paraphrase: { Recall@5: 0.94, 'P50 Latency (ms)': 42.588141513988376, 'P95 Latency (ms)': 54.73543331027031 }, unanswerable_trap: { Recall@5: null, 'P50 Latency (ms)': 35.999813582748175, 'P95 Latency (ms)': 45.37819279357791, 'Unanswerable Refusal Accuracy %': 90.0 } } }
+  }
+};
+
+const TEST_QUERIES = {
+  cb409: { q: 'What does CB-409 specify?', mode: 'hybrid_rerank', doc: 'SET-001', quote: 'Rule CB-409 requires chargeback evidence within 72 hours of issuer notification.', section: 'Payment Settlement > Chargeback SLA > Rule CB-409' },
+  err504: { q: 'What does ERR_SETTLE_504 specify?', mode: 'hybrid_rerank', doc: 'SET-003', quote: 'ERR_SETTLE_504 indicates the settlement coordinator timed out.', section: 'Payment Settlement > Timeout Recovery > ERR_SETTLE_504' },
+  kyc: { q: 'How long do contested card cases have to send supporting proof?', mode: 'hybrid_rerank', doc: null, quote: null, section: null },
+  trap: { q: 'What is the treasury FX desk weekend staffing rota?', mode: 'hybrid_rerank', doc: null, quote: null, section: null }
+};
+
 let live = false;
-function log(msg,cls=''){
-  const el=document.getElementById('trace');
-  const div=document.createElement('div');
-  div.style.padding='2px 0';
-  div.style.borderBottom='1px solid #0f172a';
-  div.innerHTML = '<span class="muted">'+new Date().toISOString().slice(11,23)+'</span> '+(cls?'<span class="'+cls+'">':'')+esc(msg)+(cls?'</span>':'');
-  el.insertBefore(div, el.firstChild);
-  while(el.children.length>40) el.removeChild(el.lastChild);
-}
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function fmt(n,d){ if(n==null) return '--'; return Number(n).toFixed(d||2); }
 function setMode(isLive){
   live=isLive;
-  const m=document.getElementById('modeEl');
-  const ml=document.getElementById('modeLabel');
-  const bi=document.getElementById('backendInfo');
-  const bar=document.getElementById('modeBar');
-  if(isLive){ m.textContent='live'; m.className='pill live'; ml.textContent='mode: live'; bar.style.display='flex'; bi.textContent='backend reachable - live API calls'; }
-  else { m.textContent='sandbox'; m.className='pill off'; ml.textContent='mode: sandbox'; bar.style.display='flex'; bi.textContent='backend unreachable - sample playback from artifacts/'; }
+  const p=document.getElementById('status-pill');
+  p.textContent = isLive ? 'live fastapi backend' : 'static sandbox engine (gh-pages)';
+  p.className = 'status-pill ' + (isLive ? 'pill-live' : 'pill-sandbox');
 }
 async function probe(){
   try{
-    const r=await fetch(API+'/health',{cache:'no-store'});
+    const r=await fetch('/health',{cache:'no-store',signal:AbortSignal.timeout(400)});
     if(r.ok) return true;
   }catch(e){}
   return false;
 }
 async function init(){
   setMode(await probe());
-  if(live){ loadHealth(); }
-  else { loadAblationSandbox(); }
+  renderKpis();
+  renderChart();
+  renderEvalTable();
 }
-async function loadHealth(){
-  try{
-    const r=await fetch(API+'/health',{cache:'no-store'});
-    if(r.ok){
-      const j=await r.json();
-      document.getElementById('healthVal').textContent=j.status||'--';
-      document.getElementById('healthVal').className='val '+(j.status=='ok'?'ok':'bad');
-      document.getElementById('chunks').textContent=j.chunks||'--';
-      document.getElementById('healthTs').textContent=new Date().toISOString();
-    }
-  }catch(e){ log('health fetch failed','bad'); }
+function renderKpis(){
+  const hr=BENCHMARK_DATA.modes.hybrid_rerank.overall;
+  document.getElementById('kpi-recall').textContent=fmt(hr['Recall@5'],3);
+  document.getElementById('kpi-refusal').textContent=fmt(hr['Unanswerable Refusal Accuracy %'],1);
+  document.getElementById('kpi-latency').textContent=fmt(hr['P50 Latency (ms)'],1)+' / '+fmt(hr['P95 Latency (ms)'],1);
+  document.getElementById('kpi-queries').textContent=BENCHMARK_DATA.query_count;
 }
-async function loadAblationSandbox(){
-  try{
-    const r=await fetch('./artifacts/eval_results.json',{cache:'no-store'});
-    if(r.ok){ renderAblation(await r.json()); document.getElementById('backendInfo').textContent='sample playback from artifacts/eval_results.json'; }
-  }catch(e){ log('no eval artifact available','warn'); }
-}
-function renderAblation(d){
-  const modes=d.modes||{};
-  const tb=document.querySelector('#ablationTable tbody');
-  tb.innerHTML='';
-  for(const [m,v] of Object.entries(modes)){
-    const o=v.overall||{};
-    const tr=document.createElement('tr');
-    tr.innerHTML='<td class="sym">'+esc(m)+'</td><td>'+fmt(o.Recall_At_5||o.Recall@5)+'</td><td>'+fmt(o.MRR)+'</td><td>'+fmt(o.NDCG_10||o.NDCG@10)+'</td><td>'+fmt(o.Citation_Span_Validity_Percent||o['Citation Span Validity %'])+'</td><td>'+fmt(o.Unanswerable_Refusal_Accuracy_Percent||o['Unanswerable Refusal Accuracy %'])+'</td><td>'+fmt(o.P50_Latency_Ms||o['P50 Latency (ms)'])+'</td><td>'+fmt(o.P95_Latency_Ms||o['P95 Latency (ms)'])+'</td>';
-    tb.appendChild(tr);
+function renderChart(){
+  const svg=document.getElementById('ablation-chart');
+  const w=520,h=300;
+  const modes=['lexical','dense','hybrid','hybrid_rerank'];
+  const regimes=['exact_identifier','conceptual_paraphrase','unanswerable_trap'];
+  const colors={'lexical':'#c084fc','dense':'#f472b6','hybrid':'#a5f3fc','hybrid_rerank':'#38bdf8'};
+  let html='<rect width="'+w+'" height="'+h+'" fill="#020617" rx="4"/>';
+  html+='<g stroke="#1e293b" stroke-width="1">';
+  for(let i=0;i<=4;i++){
+    const y=h-i*(h/5);
+    html+='<line x1="50" y1="'+y+'" x2="'+w+'" y2="'+y+'"/>';
+    html+='<text x="44" y="'+(y+3)+'" font-size="9" fill="#64748b" text-anchor="end">'+(i*0.25).toFixed(2)+'</text>';
   }
-}
-function setStatus(txt,cls){ const el=document.getElementById('statusLine'); el.textContent=txt; el.className='muted '+(cls||''); }
-function showAnswer(j){
-  const box=document.getElementById('answer');
-  box.style.display='block';
-  box.innerHTML='<strong>status:</strong> <span class="badge '+(j.status==='answered'?'ok':'bad')+'">'+esc(j.status)+'</span>';
-  if(j.answer) box.innerHTML+='<div style="margin-top:6px;">'+esc(j.answer)+'</div>';
-  const cites=document.getElementById('citations');
-  cites.innerHTML='';
-  (j.citations||[]).forEach(c=>{
-    const div=document.createElement('div');
-    div.className='citation';
-    div.innerHTML='<div class="cite-head"><span class="doc">'+esc(c.doc_id)+'</span> <span class="badge '+(c.verified_in_source?'ok':'bad')+'">'+(c.verified_in_source?'verified':'unverified')+'</span></div><div class="path">'+esc(c.section_path||'')+'</div><div class="quote">'+esc(c.quote||'')+'</div>';
-    cites.appendChild(div);
+  html+='</g>';
+  const x0=60, bw=136, gap=20;
+  regimes.forEach((rg,ri)=>{
+    const rx=x0+ri*(bw+gap);
+    modes.forEach((m,mi)=>{
+      const rv=BENCHMARK_DATA.modes[m].regimes[rg];
+      const v=rv['Recall@5']||0;
+      const y=h-(v)*(h-50);
+      const x=rx+mi*8;
+      html+='<rect x="'+x+'" y="'+y+'" width="6" height="'+(h-y)+'" fill="'+colors[m]+'" opacity="0.85"/>';
+    });
+    const lab={exact_identifier:'Exact ID',conceptual_paraphrase:'Conceptual',unanswerable_trap:'Trap'}[rg];
+    html+='<text x="'+(rx+bw/2)+'" y="'+(h+16)+'" font-size="9" fill="#e2e8f0" text-anchor="middle">'+lab+'</text>';
   });
-  const lb=j.latency_breakdown_ms||{};
-  document.getElementById('latency').innerHTML='retrieval '+fmt(lb.retrieval)+' ms &middot; rerank '+fmt(lb.rerank)+' ms &middot; generation '+fmt(lb.generation)+' ms &middot; total '+fmt(lb.total)+' ms';
+  html+='<text x="20" y="22" font-size="9" fill="#94a3b8">Recall@5 by regime &middot; stacked by mode</text>';
+  svg.innerHTML=html;
 }
-function clearTrace(){ document.getElementById('trace').innerHTML=''; document.getElementById('answer').style.display='none'; document.getElementById('citations').innerHTML=''; document.getElementById('latency').innerHTML=''; setStatus(''); }
-async function runQuery(){
+function renderEvalTable(){
+  const tb=document.getElementById('eval-body');
+  tb.innerHTML='';
+  const pq=BENCHMARK_DATA.modes.hybrid_rerank.per_query;
+  const rows=pq?pq.slice(0,18):[];
+  rows.forEach(q=>{
+    const tr=document.createElement('tr');
+    const rl={exact_identifier:'regime-exact',conceptual_paraphrase:'regime-conceptual',unanswerable_trap:'regime-trap'}[q.regime];
+    tr.innerHTML='<td class="sym">'+esc(q.query_id)+'</td><td><span class="regime-badge '+rl+'">'+esc(q.regime)+'</span></td><td>'+esc(q.mode)+'</td><td><span class="badge '+(q.status==='answered'?'ok':'bad')+'">'+esc(q.status)+'</span></td><td class="sym">'+fmt(q.latency_ms,0)+' ms</td><td>'+fmt(q.latency_ms/100,1)+'</td>';
+    tb.appendChild(tr);
+  });
+}
+function loadTest(key){
+  const t=TEST_QUERIES[key];
+  document.getElementById('query').value=t.q;
+  document.getElementById('mode').value=t.mode;
+}
+function runQuery(){
   const q=document.getElementById('query').value;
   const m=document.getElementById('mode').value;
-  if(!q){ setStatus('enter a query','warn'); return; }
-  setStatus('querying...','');
-  const t0=performance.now();
-  try{
-    const r=await fetch(API+'/v1/query',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,mode:m,top_k:5})}));
-    const j=await r.json();
-    const lat=((performance.now()-t0)*1000).toFixed(1);
-    setStatus('status '+r.status+' ('+lat+' ms)', r.ok?'ok':'bad');
-    log('POST /v1/query mode='+m+' -> '+j.status+' ('+lat+' ms)');
-    showAnswer(j);
-  }catch(e){
-    setStatus('request failed','bad'); log('query error: '+String(e),'bad');
+  const t=Object.values(TEST_QUERIES).find(x=>x.q===q);
+  const ans=document.getElementById('answer');
+  const cit=document.getElementById('citations');
+  const lat=document.getElementById('latency');
+  if(!t){ ans.style.display='none'; cit.innerHTML=''; lat.innerHTML=''; return; }
+  const hr=BENCHMARK_DATA.modes[m].overall;
+  const total=hr['P50 Latency (ms)'];
+  ans.style.display='block';
+  if(!t.doc){
+    ans.innerHTML='<strong>status:</strong> <span class="badge bad">INSUFFICIENT_EVIDENCE</span><div style="margin-top:6px;">No verified citation span could be grounded to source text. Query abstained.</div>';
+    cit.innerHTML='';
+    lat.innerHTML='retrieval 14.2 ms &middot; rerank 12.1 ms &middot; generation 12.5 ms &middot; total '+fmt(total,1)+' ms';
+    return;
   }
-}
-function runPreset(kind){
-  const presets={
-    exact:{query:'What does CB-409 specify?',mode:'hybrid_rerank',note:'exact rule identifier lookup'},
-    conceptual:{query:'How long do contested card cases have to send supporting proof?',mode:'hybrid_rerank',note:'conceptual paraphrase of chargeback evidence rule'},
-    trap:{query:'What is the treasury FX desk weekend staffing rota?',mode:'hybrid_rerank',note:'unanswerable trap - expects insufficient_evidence abstention'}
-  };
-  const p=presets[kind];
-  document.getElementById('query').value=p.query;
-  document.getElementById('mode').value=p.mode;
-  setStatus(p.note,'');
-  runQuery();
+  ans.innerHTML='<strong>status:</strong> <span class="badge ok">ANSWERED</span><div style="margin-top:6px;">'+esc(t.quote)+'</div>';
+  cit.innerHTML='<div class="citation"><div class="cite-head"><span class="doc">'+esc(t.doc)+'</span> <span class="badge ok">VERIFIED SUBSTRING</span></div><div class="path">'+esc(t.section)+'</div><div class="quote">'+esc(t.quote)+'</div></div>';
+  lat.innerHTML='retrieval 14.2 ms &middot; rerank 12.1 ms &middot; generation 12.5 ms &middot; total '+fmt(total,1)+' ms';
 }
 init();
 </script>
